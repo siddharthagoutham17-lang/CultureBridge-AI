@@ -1,0 +1,41 @@
+{
+  "Japan": {
+    "communication_style": "Indirect",
+    "politeness": "Very High",
+    "hierarchy": "Very Important",
+    "business": "Formal",
+    "feedback": "Soft and indirect"
+  },
+
+  "Germany": {
+    "communication_style": "Direct",
+    "politeness": "Medium",
+    "hierarchy": "Low",
+    "business": "Professional",
+    "feedback": "Clear and concise"
+  },
+
+  "USA": {
+    "communication_style": "Friendly",
+    "politeness": "Medium",
+    "hierarchy": "Low",
+    "business": "Casual Professional",
+    "feedback": "Open and positive"
+  },
+
+  "India": {
+    "communication_style": "Respectful",
+    "politeness": "High",
+    "hierarchy": "High",
+    "business": "Formal",
+    "feedback": "Respectful and indirect"
+  },
+
+  "Brazil": {
+    "communication_style": "Warm",
+    "politeness": "Medium",
+    "hierarchy": "Medium",
+    "business": "Relationship-oriented",
+    "feedback": "Friendly"
+  }
+}
