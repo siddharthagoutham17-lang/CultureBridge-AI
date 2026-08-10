@@ -1,0 +1,6 @@
+id,text,country,relationship,communication_type,formality,expected_risk,predicted_risk
+1,"Could you please send me the report when you have a chance?",Japan,Boss,Business Email,Formal,LOW,MEDIUM
+2,"Send me the report tomorrow.",Japan,Boss,Business Email,Formal,MEDIUM,HIGH
+3,"Why haven't you sent the report yet? I need it now.",Japan,Boss,Business Email,Formal,HIGH,HIGH
+4,"Can we discuss this tomorrow?",Japan,Boss,Business Email,Formal,LOW,MEDIUM
+5,"You need to fix this immediately.",Japan,Boss,Business Email,Formal,HIGH,HIGH

@@ -6,21 +6,32 @@ from app.core.config import GEMINI_API_KEY
 from app.services.country_service import get_country_profile
 
 
+# ---------------------------------------------------------
 # Create Gemini client
+# ---------------------------------------------------------
+
 client = genai.Client(api_key=GEMINI_API_KEY)
 
 
 def rewrite_message(request):
     """
-    Analyze and culturally adapt a message using a single Gemini request.
+    Analyze and culturally adapt a message using ONE Gemini request.
 
-    The response contains:
-    - Original message
-    - Cultural risk
-    - Adapted message
-    - Scores
-    - Explanation
-    - Country profile
+    Gemini performs:
+    - Natural language analysis
+    - Cultural analysis
+    - Directness analysis
+    - Politeness analysis
+    - Hierarchy analysis
+    - Aggression analysis
+    - Message rewriting
+    - Quality scoring
+    - Explanation generation
+
+    Python performs:
+    - Risk calibration
+    - Final risk score
+    - Final LOW / MEDIUM / HIGH classification
     """
 
     # ---------------------------------------------------------
@@ -30,13 +41,15 @@ def rewrite_message(request):
     profile = get_country_profile(request.country)
 
     # ---------------------------------------------------------
-    # 2. Build ONE combined prompt
+    # 2. Build ONE combined Gemini prompt
     # ---------------------------------------------------------
 
     prompt = f"""
-You are CultureBridge AI, an expert in cross-cultural communication.
+You are CultureBridge AI, an expert in
+Natural Language Processing and cross-cultural communication.
 
-Analyze the user's message and adapt it appropriately for the target culture.
+Analyze the user's message and adapt it appropriately
+for the selected cultural context.
 
 USER MESSAGE:
 {request.text}
@@ -44,14 +57,6 @@ USER MESSAGE:
 TARGET COUNTRY:
 {request.country}
 
-OUTPUT LANGUAGE:
-Use the same language as the user's original message.
-
-IMPORTANT LANGUAGE RULE:
-Do NOT translate the message into the target country's language.
-Only adapt the cultural tone, politeness, formality, and communication style.
-For example, if the user writes in English and the target country is Japan,
-the rewritten message must remain in English.
 RELATIONSHIP:
 {request.relationship}
 
@@ -64,29 +69,149 @@ FORMALITY LEVEL:
 CULTURAL PROFILE:
 {json.dumps(profile, ensure_ascii=False)}
 
-Your task is to:
+==================================================
+LANGUAGE RULE
+==================================================
 
-1. Analyze the cultural risk of the original message.
-2. Give a risk level: LOW, MEDIUM, or HIGH.
-3. Give a risk score from 0 to 100.
-4. Explain why the message may cause cultural misunderstanding.
-5. Rewrite the message so it is culturally appropriate for the target country.
-6. Give scores from 0 to 100 for:
-   - politeness
-   - formality
-   - cultural_match
-   - professionalism
-7. Give 3 to 5 short explanations describing the important changes.
+Use the same language as the user's original message.
+
+DO NOT translate the message into the target country's language.
+
+If the user writes in English, the rewritten message MUST remain
+in English.
+
+Only adapt:
+- cultural tone
+- politeness
+- formality
+- communication style
+- level of directness
+
+==================================================
+CULTURAL RISK ANALYSIS
+==================================================
+
+Analyze these four factors independently.
+
+1. DIRECTNESS
+
+Score from 0 to 5:
+
+0 = extremely indirect
+1 = slightly indirect
+2 = mildly direct
+3 = moderately direct
+4 = very direct
+5 = extremely direct
+
+
+2. POLITENESS
+
+Score from 0 to 5:
+
+0 = extremely impolite
+1 = impolite
+2 = somewhat impolite
+3 = neutral
+4 = polite
+5 = very polite
+
+
+3. HIERARCHY SENSITIVITY
+
+Score from 0 to 5.
+
+Consider whether the message is appropriate
+for the relationship between the sender and recipient.
+
+0 = no hierarchy concern
+1 = very low concern
+2 = low concern
+3 = moderate concern
+4 = high concern
+5 = very high concern
+
+
+4. AGGRESSION
+
+Score from 0 to 5:
+
+0 = no aggression
+1 = very mild
+2 = slightly aggressive
+3 = moderately aggressive
+4 = highly aggressive
+5 = extremely aggressive
+
+
+IMPORTANT:
+
+Do NOT classify a message as high risk merely because
+it is direct.
+
+A normal request can be direct and still have LOW risk.
+
+HIGH risk should generally require clearly:
+- aggressive language
+- rude language
+- insulting language
+- threatening language
+- strongly demanding language
+- serious cultural inappropriateness
+
+Consider the actual wording and the relationship.
+
+Do not confuse cultural differences with disrespect.
+
+==================================================
+MESSAGE ADAPTATION
+==================================================
+
+Rewrite the original message so that it is culturally
+appropriate for the selected country and context.
+
+The rewritten message must:
+
+- Preserve the original meaning.
+- Remain in the original language.
+- Improve cultural appropriateness.
+- Improve politeness where necessary.
+- Use appropriate formality.
+- Remain natural and professional.
+
+==================================================
+QUALITY SCORES
+==================================================
+
+Give scores from 0 to 100 for:
+
+- politeness
+- formality
+- cultural_match
+- professionalism
+
+==================================================
+EXPLANATION
+==================================================
+
+Provide 3 to 5 short explanations describing
+the important cultural adjustments.
+
+==================================================
+OUTPUT FORMAT
+==================================================
 
 Return ONLY valid JSON.
 
 Use exactly this structure:
 
 {{
-    "risk": {{
-        "risk_level": "LOW",
-        "risk_score": 20,
-        "reason": "Short explanation of the cultural risk."
+    "analysis": {{
+        "directness": 0,
+        "politeness": 5,
+        "hierarchy_sensitivity": 1,
+        "aggression": 0,
+        "reason": "Short explanation of the cultural communication risk."
     }},
 
     "rewritten_message": "The culturally adapted message.",
@@ -106,8 +231,9 @@ Use exactly this structure:
 }}
 
 IMPORTANT:
-- risk_score must be an integer between 0 and 100.
-- All score values must be integers between 0 and 100.
+
+- analysis scores must be integers from 0 to 5.
+- All quality scores must be integers from 0 to 100.
 - Do not include Markdown.
 - Do not include ```json.
 - Return JSON only.
@@ -126,25 +252,18 @@ IMPORTANT:
 
         result = response.text.strip()
 
-        # -----------------------------------------------------
-        # 4. Clean possible Markdown formatting
-        # -----------------------------------------------------
-
+        # Remove Markdown JSON formatting
         result = result.replace("```json", "")
         result = result.replace("```", "")
         result = result.strip()
 
-        # -----------------------------------------------------
-        # 5. Convert Gemini response to Python dictionary
-        # -----------------------------------------------------
-
+        # Convert Gemini response to Python dictionary
         ai = json.loads(result)
 
     except Exception as e:
 
         print("Gemini error:", e)
 
-        # Return a safe response instead of crashing FastAPI
         return {
             "before": {
                 "message": request.text
@@ -157,7 +276,10 @@ IMPORTANT:
             },
 
             "after": {
-                "message": "AI analysis is temporarily unavailable. Please try again later."
+                "message": (
+                    "AI analysis is temporarily unavailable. "
+                    "Please try again later."
+                )
             },
 
             "scores": {
@@ -178,64 +300,216 @@ IMPORTANT:
         }
 
     # ---------------------------------------------------------
-    # 6. Return data expected by React frontend
+    # 4. Get Gemini's linguistic analysis
+    # ---------------------------------------------------------
+
+    analysis = ai.get("analysis", {})
+
+    try:
+
+        directness = int(
+            analysis.get("directness", 0)
+        )
+
+        politeness = int(
+            analysis.get("politeness", 3)
+        )
+
+        hierarchy = int(
+            analysis.get("hierarchy_sensitivity", 0)
+        )
+
+        aggression = int(
+            analysis.get("aggression", 0)
+        )
+
+    except (TypeError, ValueError):
+
+        directness = 0
+        politeness = 3
+        hierarchy = 0
+        aggression = 0
+
+    # ---------------------------------------------------------
+    # 5. Keep factor values between 0 and 5
+    # ---------------------------------------------------------
+
+    directness = max(
+        0,
+        min(5, directness)
+    )
+
+    politeness = max(
+        0,
+        min(5, politeness)
+    )
+
+    hierarchy = max(
+        0,
+        min(5, hierarchy)
+    )
+
+    aggression = max(
+        0,
+        min(5, aggression)
+    )
+
+    # ---------------------------------------------------------
+    # 6. OUR RISK CALIBRATION
+    # ---------------------------------------------------------
+    #
+    # Important:
+    #
+    # Directness alone should NOT create HIGH risk.
+    #
+    # Aggression and impoliteness are stronger indicators
+    # of actual communication risk.
+    #
+    # Hierarchy sensitivity has a smaller influence.
+    # ---------------------------------------------------------
+
+    if aggression >= 3:
+
+        risk_level = "HIGH"
+
+    elif aggression >= 2 and politeness <= 2:
+
+        risk_level = "HIGH"
+
+    elif aggression >= 1 or politeness <= 2:
+
+        risk_level = "MEDIUM"
+
+    elif politeness >= 3 and aggression == 0:
+
+        risk_level = "LOW"
+
+    else:
+
+        risk_level = "MEDIUM"
+
+    # ---------------------------------------------------------
+    # 7. Calculate supporting numerical risk score
+    # ---------------------------------------------------------
+
+    risk_score = (
+        (aggression * 12)
+        + ((5 - politeness) * 5)
+        + (directness * 2)
+        + (hierarchy * 1)
+    )
+
+    # Keep score between 0 and 100
+
+    risk_score = max(
+        0,
+        min(100, risk_score)
+    )
+
+    # ---------------------------------------------------------
+    # 8. Keep score consistent with risk level
+    # ---------------------------------------------------------
+
+    if risk_level == "LOW":
+
+        risk_score = min(
+            risk_score,
+            30
+        )
+
+    elif risk_level == "MEDIUM":
+
+        risk_score = max(
+            31,
+            min(risk_score, 60)
+        )
+
+    elif risk_level == "HIGH":
+
+        risk_score = max(
+            61,
+            risk_score
+        )
+
+    # ---------------------------------------------------------
+    # 9. Get rewritten message
+    # ---------------------------------------------------------
+
+    rewritten_message = ai.get(
+        "rewritten_message",
+        ""
+    )
+
+    # ---------------------------------------------------------
+    # 10. Get quality scores
+    # ---------------------------------------------------------
+
+    scores = ai.get(
+        "scores",
+        {}
+    )
+
+    final_scores = {
+        "politeness": scores.get(
+            "politeness",
+            0
+        ),
+
+        "formality": scores.get(
+            "formality",
+            0
+        ),
+
+        "cultural_match": scores.get(
+            "cultural_match",
+            0
+        ),
+
+        "professionalism": scores.get(
+            "professionalism",
+            0
+        )
+    }
+
+    # ---------------------------------------------------------
+    # 11. Get explanation
+    # ---------------------------------------------------------
+
+    explanation = ai.get(
+        "explanation",
+        []
+    )
+
+    # ---------------------------------------------------------
+    # 12. Return data expected by React frontend
     # ---------------------------------------------------------
 
     return {
+
         "before": {
             "message": request.text
         },
 
         "risk": {
-            "risk_level": ai.get("risk", {}).get(
-                "risk_level",
-                "UNKNOWN"
-            ),
 
-            "risk_score": ai.get("risk", {}).get(
-                "risk_score",
-                0
-            ),
+            "risk_level": risk_level,
 
-            "reason": ai.get("risk", {}).get(
+            "risk_score": risk_score,
+
+            "reason": analysis.get(
                 "reason",
-                "No risk explanation available."
+                "Cultural communication risk analyzed."
             )
         },
 
         "after": {
-            "message": ai.get(
-                "rewritten_message",
-                ""
-            )
+
+            "message": rewritten_message
         },
 
-        "scores": {
-            "politeness": ai.get("scores", {}).get(
-                "politeness",
-                0
-            ),
+        "scores": final_scores,
 
-            "formality": ai.get("scores", {}).get(
-                "formality",
-                0
-            ),
-
-            "cultural_match": ai.get("scores", {}).get(
-                "cultural_match",
-                0
-            ),
-
-            "professionalism": ai.get("scores", {}).get(
-                "professionalism",
-                0
-            )
-        },
-
-        "explanation": ai.get(
-            "explanation",
-            []
-        ),
+        "explanation": explanation,
 
         "country": request.country,
 
